@@ -1,9 +1,34 @@
 library(dplyr)
 library(fitzRoy)
 
-results_2024 <- fetch_results(2024, comp = "AFLM")
+years <- 2015:2026
 
-results_2024 <- dplyr::select(results_2024, where(~!is.list(.x)))
+# Fetches results data for each year in years and writes to a csv file.
+for (year in years) {
+ df_results <- fetch_results(year, comp = "AFLM")
+ df_results <- dplyr::select(df_results, where(~!is.list(.x)))
 
+ if (year == 2015) {
+   write.table(df_results, file = "data/raw/results.csv", sep = ",",
+               row.names = FALSE, col.names = TRUE)
+ }
+ else {
+   write.table(df_results, file = "data/raw/results.csv", sep = ",",
+               row.names = FALSE, col.names = FALSE, append = TRUE)
+ }
+}
 
-write.csv(results_2024, "data/raw/results_2024.csv", row.names = FALSE)
+# Fetches tips data for each year in years from 2017 and writes to a csv file.
+for (year in years[years >= 2017]) {
+  df_tips <- fetch_squiggle_data(query = "tips", year = year)
+  df_tips <- dplyr::select(df_tips, where(~!is.list(.x)))
+
+  if (year == 2017) {
+    write.table(df_tips, file = "data/raw/tips.csv", sep = ",",
+                row.names = FALSE, col.names = TRUE)
+  }
+  else {
+    write.table(df_tips, file = "data/raw/tips.csv", sep = ",",
+                row.names = FALSE, col.names = FALSE, append = TRUE)
+  }
+}
