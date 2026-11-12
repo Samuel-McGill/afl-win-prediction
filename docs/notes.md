@@ -11,6 +11,14 @@
 
 ## Database
 - Creating the database from raw data the bettings odds excel returned a lot of "Unnamed" rows, this is because row 1 in the excel document is formatted to not have headers. I had to add header=1 to the python script read_excel function to fix this.
+- Raw AFL columns contain full stops, must be double quoted in SQL.
+- There are two venues that appear only in the Footywire odds data, these are Football Park in South Australia and Blacktown in New South Wales. I have added them to the venue list but they likely will not show up in any matches that are being analysed because the games were played before 2015.
+- Needed three different spellings for Cazaly's Stadium in the venue_aliases table because each csv/excel spells it slightly differently.
+- Made some errors with the proper way to create an SQL script. I was putting DROP TABLE IF EXISTS "table name" before immediately writing each table, when I should be putting them all at the top of the script in the order of dependancy.
+- The table tips starts at gameid 415 which is 2017 Round 1. This is because gameid 1 is 2015 Round 1 and the tipping data starts from 2017 onwards.
+- A lot of tipping source do not give a margin probability so it is returned NULL in the database. I will ignore nulls, predicted margin is an important stat to have.
+- Round 14 2015 Adelaide vs Geelong does not show up in the odds table. This is because the match was cancelled and there are no odds for it. I am leaving this as is, gameid skips from 115 to 117 anyway so there is no real issue.
+- Grand Final 2015 had home and away team swapped, 2026 Wildcard Final Western Bulldogs vs Collingwood had the date wrong by one day. I added logic to make sure it pulls unique games that are two teams playing on a day within a given range of one day either side of the date in raw_results. This has fixed gaps in the data.
 
 ## General Notes
 - Not sure if the footywire odds' home team matches the home team of the squiggle tipping data. Especially for finals. This could be an issue in the future, a quick look shows that the home teams do match and this shouldn't be an issue.

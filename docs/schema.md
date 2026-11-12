@@ -44,7 +44,7 @@
 | season | INTEGER | e.g. 2026 |
 | round | TEXT | e.g. "Opening Round", "Round 1", "Elimination Final" |
 | round_number | INTEGER | Used to track round number value as round as TEXT won't sort properly |
-| date | TEXT | YYYY-MM-DD e.g. "2026-09-15" |
+| game_date | TEXT | YYYY-MM-DD e.g. "2026-09-15" |
 | venue | TEXT | Links to venues table |
 | home_id | TEXT | team_id of home team e.g. "SYD" |
 | away_id | TEXT | team_id of away team e.g. "RIC" |
