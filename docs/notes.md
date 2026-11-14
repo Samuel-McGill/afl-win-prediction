@@ -25,3 +25,4 @@
 
 ## General Notes
 - Not sure if the footywire odds' home team matches the home team of the squiggle tipping data. Especially for finals. This could be an issue in the future, a quick look shows that the home teams do match and this shouldn't be an issue.
+- Deleted load_raw.py and added the function into the new build_db.py file. The scripts are both small and load_raw.py was just one single function. Having them both in the one file is cleaner.
