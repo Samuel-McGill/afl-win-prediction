@@ -128,8 +128,83 @@ FROM (
     UNION ALL
 
     SELECT 'team_games count is equal to double games count',
-       (SELECT COUNT(*) FROM team_games),
-       2 * (SELECT COUNT(*) FROM games WHERE game_id != 116)
+              (SELECT COUNT(*) FROM team_games),
+              2 * (SELECT COUNT(*) FROM games WHERE game_id != 116)
+
+    UNION ALL
+
+    SELECT 'team_rest row count',
+           (SELECT COUNT(*) FROM team_rest),
+           (SELECT COUNT(*) FROM team_games)
+
+    UNION ALL
+
+    SELECT 'rolling_form row count',
+           (SELECT COUNT(*) FROM rolling_form),
+           (SELECT COUNT(*) FROM team_games)
+
+    UNION ALL
+
+    SELECT 'travel row count',
+           (SELECT COUNT(*) FROM travel),
+           (SELECT COUNT(*) FROM team_games)
+
+    UNION ALL
+
+    SELECT 'game_features row count',
+           (SELECT COUNT(*) FROM game_features),
+           (SELECT COUNT(*) FROM team_games WHERE is_home = 1)
+
+    UNION ALL
+
+    SELECT 'head_to_head row count',
+           (SELECT COUNT(*) FROM head_to_head),
+           (SELECT COUNT(*) FROM team_games WHERE is_home = 1)
+
+    UNION ALL
+
+    SELECT 'negative rest days',
+           (SELECT COUNT(*) FROM team_rest WHERE rest_days < 0),
+           0
+
+    UNION ALL
+
+    SELECT 'rolling winrate outside 0-1 range',
+           (SELECT COUNT(*) FROM rolling_form WHERE winrate < 0 OR winrate > 1),
+           0
+
+    UNION ALL
+
+    SELECT 'travel state mismatches',
+           (SELECT COUNT(*)
+            FROM travel AS tr
+            JOIN team_games AS tg
+              ON tr.game_id = tg.game_id AND tr.team_id = tg.team_id
+            JOIN teams AS t ON tg.team_id = t.team_id
+            JOIN games AS g ON tg.game_id = g.game_id
+            JOIN venues AS v ON g.venue = v.venue
+            WHERE tr.is_interstate !=
+                  CASE WHEN t.state = v.state THEN 0 ELSE 1 END),
+           0
+
+    UNION ALL
+
+    SELECT 'game_features target mismatches',
+           (SELECT COUNT(*)
+            FROM game_features AS gf
+            JOIN team_games AS h
+              ON gf.game_id = h.game_id AND h.is_home = 1
+            WHERE gf.home_win IS NOT h.won
+               OR gf.home_margin IS NOT h.margin),
+           0
+
+    UNION ALL
+
+    SELECT 'head-to-head winrate outside 0-1 range',
+           (SELECT COUNT(*)
+            FROM head_to_head
+            WHERE h2h_winrate < 0 OR h2h_winrate > 1),
+           0
 );
 
 -- GAMES PER SEASON

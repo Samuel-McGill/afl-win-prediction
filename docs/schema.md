@@ -86,6 +86,62 @@
 | margin | INTEGER | e.g. 95 - 65 = 30 |
 | won | REAL | 1 for win, 0 for loss, 0.5 for draw |
 
+## team_rest
+
+| Column | Type | Notes |
+|---|---|---|
+| game_id | INTEGER | Composite primary key; references `team_games.game_id` |
+| team_id | TEXT | Composite primary key; references `team_games.team_id` |
+| rest_days | INTEGER | Days since the team's previous game; `NULL` for the team's first game of the season |
+
+## rolling_form
+
+| Column | Type | Notes |
+|---|---|---|
+| game_id | INTEGER | Composite primary key; references `team_games.game_id` |
+| team_id | TEXT | Composite primary key; references `team_games.team_id` |
+| avg_margin | REAL | Average margin over up to the team's previous five games; excludes the current game |
+| winrate | REAL | Average `won` value over up to the previous five games; draws count as 0.5 |
+
+## travel
+
+| Column | Type | Notes |
+|---|---|---|
+| game_id | INTEGER | Composite primary key; references `team_games.game_id` |
+| team_id | TEXT | Composite primary key; references `team_games.team_id` |
+| is_interstate | INTEGER | 1 if the team's state differs from the venue's state; otherwise 0 |
+
+## game_features
+
+| Column | Type | Notes |
+|---|---|---|
+| game_id | INTEGER | Primary key; references `games.game_id` |
+| season | INTEGER | Season of the game |
+| home_avg_margin | REAL | Home team's pre-game rolling average margin |
+| away_avg_margin | REAL | Away team's pre-game rolling average margin |
+| avg_margin_diff | REAL | Home average margin minus away average margin |
+| home_winrate | REAL | Home team's pre-game rolling win rate |
+| away_winrate | REAL | Away team's pre-game rolling win rate |
+| winrate_diff | REAL | Home win rate minus away win rate |
+| home_rest_days | INTEGER | Home team's days since its previous game |
+| away_rest_days | INTEGER | Away team's days since its previous game |
+| rest_days_diff | INTEGER | Home rest days minus away rest days |
+| home_is_interstate | INTEGER | Whether the home team's state differs from the venue's state |
+| away_is_interstate | INTEGER | Whether the away team's state differs from the venue's state |
+| interstate_diff | INTEGER | Home interstate value minus away interstate value |
+| home_win | REAL | Target: 1 for a home win, 0 for a loss, 0.5 for a draw |
+| home_margin | INTEGER | Target: home score minus away score |
+
+## head_to_head
+
+| Column | Type | Notes |
+|---|---|---|
+| game_id | INTEGER | Primary key; references `games.game_id` |
+| h2h_wins | INTEGER | Home team's wins against this opponent before this game |
+| h2h_losses | INTEGER | Home team's losses against this opponent before this game |
+| h2h_draws | INTEGER | Draws between these teams before this game |
+| h2h_winrate | REAL | Prior head-to-head win rate; draws count as 0.5, `NULL` if there are no prior meetings |
+
 # Keys
 
 | Table | Primary Key | Links to |
@@ -98,3 +154,8 @@
 | games | `game_id`, plus `UNIQUE (date, home_id)` | home/away IDs → teams, venue → venues |
 | tips | `(game_id, source_id)` | game_id → games, source_id → sources |
 | odds | `game_id` | game_id → games |
+| team_rest | `(game_id, team_id)` | `(game_id, team_id)` → `team_games` |
+| rolling_form | `(game_id, team_id)` | `(game_id, team_id)` → `team_games` |
+| travel | `(game_id, team_id)` | `(game_id, team_id)` → `team_games` |
+| game_features | `game_id` | `game_id` → `games` |
+| head_to_head | `game_id` | `game_id` → `games` |

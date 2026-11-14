@@ -1,5 +1,10 @@
 PRAGMA foreign_keys = ON;
 
+DROP TABLE IF EXISTS head_to_head;
+DROP TABLE IF EXISTS game_features;
+DROP TABLE IF EXISTS travel;
+DROP TABLE IF EXISTS rolling_form;
+DROP TABLE IF EXISTS team_rest;
 DROP TABLE IF EXISTS team_games;
 DROP TABLE IF EXISTS tips;
 DROP TABLE IF EXISTS odds;
@@ -300,3 +305,194 @@ SELECT
         ELSE 0.0
     END
 FROM games AS g WHERE g.game_id != 116; -- cancelled 2015 game
+
+CREATE TABLE team_rest (
+    game_id INTEGER NOT NULL,
+    team_id TEXT NOT NULL,
+    rest_days INTEGER,
+    PRIMARY KEY (game_id, team_id),
+    FOREIGN KEY (game_id, team_id) REFERENCES team_games (game_id, team_id)
+);
+
+INSERT INTO team_rest (game_id, team_id, rest_days)
+SELECT
+    game_id,
+    team_id,
+    CAST(julianday(game_date) - julianday(previous_game_date) AS INTEGER)
+FROM (
+    SELECT
+        game_id,
+        team_id,
+        game_date,
+        LAG(game_date) OVER (
+            PARTITION BY team_id, season
+            ORDER BY game_date, game_id
+        ) AS previous_game_date
+    FROM team_games
+);
+
+CREATE TABLE rolling_form (
+    game_id INTEGER NOT NULL,
+    team_id TEXT NOT NULL,
+    avg_margin REAL,
+    winrate REAL,
+    PRIMARY KEY (game_id, team_id),
+    FOREIGN KEY (game_id, team_id) REFERENCES team_games (game_id, team_id)
+);
+
+INSERT INTO rolling_form (game_id, team_id, avg_margin, winrate)
+SELECT game_id, team_id, avg_margin, winrate
+FROM (
+    SELECT
+        game_id,
+        team_id,
+        AVG(margin) OVER (
+            PARTITION BY team_id
+            ORDER BY game_date, game_id
+            ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING
+        ) AS avg_margin,
+        AVG(won) OVER (
+            PARTITION BY team_id
+            ORDER BY game_date, game_id
+            ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING
+        ) AS winrate
+    FROM team_games
+);
+
+CREATE TABLE travel (
+    game_id INTEGER NOT NULL,
+    team_id TEXT NOT NULL,
+    is_interstate INTEGER NOT NULL CHECK (is_interstate IN (0, 1)),
+    PRIMARY KEY (game_id, team_id),
+    FOREIGN KEY (game_id, team_id) REFERENCES team_games (game_id, team_id)
+);
+
+INSERT INTO travel (game_id, team_id, is_interstate)
+SELECT
+    tg.game_id,
+    tg.team_id,
+    CASE WHEN t.state = v.state THEN 0 ELSE 1 END
+FROM team_games AS tg
+JOIN teams AS t ON tg.team_id = t.team_id
+JOIN games AS g ON tg.game_id = g.game_id
+JOIN venues AS v ON g.venue = v.venue;
+
+CREATE TABLE game_features (
+    game_id INTEGER PRIMARY KEY REFERENCES games(game_id),
+    season INTEGER NOT NULL,
+    home_avg_margin REAL,
+    away_avg_margin REAL,
+    avg_margin_diff REAL,
+    home_winrate REAL,
+    away_winrate REAL,
+    winrate_diff REAL,
+    home_rest_days INTEGER,
+    away_rest_days INTEGER,
+    rest_days_diff INTEGER,
+    home_is_interstate INTEGER NOT NULL,
+    away_is_interstate INTEGER NOT NULL,
+    interstate_diff INTEGER,
+    home_win REAL,
+    home_margin INTEGER
+);
+
+INSERT INTO game_features (
+    game_id, season,
+    home_avg_margin, away_avg_margin, avg_margin_diff,
+    home_winrate, away_winrate, winrate_diff,
+    home_rest_days, away_rest_days, rest_days_diff,
+    home_is_interstate, away_is_interstate, interstate_diff,
+    home_win, home_margin
+)
+SELECT
+    h.game_id,
+    g.season,
+    hf.avg_margin,
+    af.avg_margin,
+    hf.avg_margin - af.avg_margin,
+    hf.winrate,
+    af.winrate,
+    hf.winrate - af.winrate,
+    hr.rest_days,
+    ar.rest_days,
+    hr.rest_days - ar.rest_days,
+    ht.is_interstate,
+    at.is_interstate,
+    ht.is_interstate - at.is_interstate,
+    h.won,
+    h.margin
+FROM team_games AS h
+JOIN team_games AS a
+    ON a.game_id = h.game_id
+   AND a.is_home = 0
+JOIN games AS g ON g.game_id = h.game_id
+LEFT JOIN rolling_form AS hf
+    ON hf.game_id = h.game_id AND hf.team_id = h.team_id
+LEFT JOIN rolling_form AS af
+    ON af.game_id = a.game_id AND af.team_id = a.team_id
+LEFT JOIN team_rest AS hr
+    ON hr.game_id = h.game_id AND hr.team_id = h.team_id
+LEFT JOIN team_rest AS ar
+    ON ar.game_id = a.game_id AND ar.team_id = a.team_id
+LEFT JOIN travel AS ht
+    ON ht.game_id = h.game_id AND ht.team_id = h.team_id
+LEFT JOIN travel AS at
+    ON at.game_id = a.game_id AND at.team_id = a.team_id
+WHERE h.is_home = 1;
+
+CREATE TABLE head_to_head (
+    game_id INTEGER PRIMARY KEY REFERENCES games(game_id),
+    h2h_wins INTEGER NOT NULL,
+    h2h_losses INTEGER NOT NULL,
+    h2h_draws INTEGER NOT NULL,
+    h2h_winrate REAL
+);
+
+WITH meetings AS (
+    SELECT
+        h.game_id,
+        h.game_date,
+        h.team_id AS home_team_id,
+        a.team_id AS away_team_id,
+        CASE WHEN h.team_id < a.team_id THEN h.team_id ELSE a.team_id END AS team_1,
+        CASE WHEN h.team_id < a.team_id THEN a.team_id ELSE h.team_id END AS team_2,
+        CASE WHEN h.team_id < a.team_id THEN h.won ELSE a.won END AS team_1_result
+    FROM team_games AS h
+    JOIN team_games AS a
+        ON a.game_id = h.game_id
+       AND a.is_home = 0
+    WHERE h.is_home = 1
+),
+pair_history AS (
+    SELECT
+        *,
+        COALESCE(SUM(CASE WHEN team_1_result = 1 THEN 1 ELSE 0 END) OVER pair_window, 0)
+            AS team_1_wins,
+        COALESCE(SUM(CASE WHEN team_1_result = 0 THEN 1 ELSE 0 END) OVER pair_window, 0)
+            AS team_1_losses,
+        COALESCE(SUM(CASE WHEN team_1_result = 0.5 THEN 1 ELSE 0 END) OVER pair_window, 0)
+            AS team_1_draws
+    FROM meetings
+    WINDOW pair_window AS (
+        PARTITION BY team_1, team_2
+        ORDER BY game_date, game_id
+        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+    )
+),
+home_record AS (
+    SELECT
+        game_id,
+        CASE WHEN home_team_id = team_1 THEN team_1_wins ELSE team_1_losses END AS h2h_wins,
+        CASE WHEN home_team_id = team_1 THEN team_1_losses ELSE team_1_wins END AS h2h_losses,
+        team_1_draws AS h2h_draws
+    FROM pair_history
+)
+INSERT INTO head_to_head (game_id, h2h_wins, h2h_losses, h2h_draws, h2h_winrate)
+SELECT
+    game_id,
+    h2h_wins,
+    h2h_losses,
+    h2h_draws,
+    1.0 * (h2h_wins + 0.5 * h2h_draws)
+        / NULLIF(h2h_wins + h2h_losses + h2h_draws, 0)
+FROM home_record;
