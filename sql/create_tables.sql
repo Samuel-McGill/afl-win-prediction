@@ -1,5 +1,6 @@
 PRAGMA foreign_keys = ON;
 
+DROP TABLE IF EXISTS team_games;
 DROP TABLE IF EXISTS tips;
 DROP TABLE IF EXISTS odds;
 DROP TABLE IF EXISTS games;
@@ -246,3 +247,56 @@ JOIN games AS g ON g.game_date BETWEEN date(o."Date", '-1 day') AND date(o."Date
     AND ((g.home_id = ht.team_id AND g.away_id = at.team_id)
     OR (g.home_id = at.team_id AND g.away_id = ht.team_id))
 ORDER BY g.game_id;
+
+CREATE TABLE team_games (
+    game_id INTEGER NOT NULL REFERENCES games(game_id),
+    game_date TEXT NOT NULL,
+    season INTEGER NOT NULL,
+    team_id TEXT NOT NULL REFERENCES teams(team_id),
+    opp_id TEXT NOT NULL REFERENCES teams(team_id),
+    is_home INTEGER NOT NULL,
+    score_for INTEGER,
+    score_against INTEGER,
+    margin INTEGER,
+    won REAL, -- 1 if team won, 0 if lost, 0.5 if draw
+    PRIMARY KEY (game_id, team_id)
+);
+
+INSERT INTO team_games (game_id, game_date, season, team_id, opp_id, is_home, score_for, score_against, margin, won)
+SELECT
+    g.game_id,
+    g.game_date,
+    g.season,
+    g.home_id,
+    g.away_id,
+    1,
+    g.home_score,
+    g.away_score,
+    g.home_score - g.away_score,
+    CASE
+        WHEN g.home_score IS NULL OR g.away_score IS NULL THEN NULL
+        WHEN g.home_score > g.away_score THEN 1.0
+        WHEN g.home_score = g.away_score THEN 0.5
+        ELSE 0.0
+    END
+FROM games AS g WHERE g.game_id != 116 -- cancelled 2015 game
+
+UNION ALL
+
+SELECT
+    g.game_id,
+    g.game_date,
+    g.season,
+    g.away_id,
+    g.home_id,
+    0,
+    g.away_score,
+    g.home_score,
+    g.away_score - g.home_score,
+    CASE
+        WHEN g.home_score IS NULL OR g.away_score IS NULL THEN NULL
+        WHEN g.away_score > g.home_score THEN 1.0
+        WHEN g.away_score = g.home_score THEN 0.5
+        ELSE 0.0
+    END
+FROM games AS g WHERE g.game_id != 116; -- cancelled 2015 game

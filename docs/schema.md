@@ -71,6 +71,21 @@
 | home_odds_close | REAL | Decimal odds of home team when betting closes |
 | away_odds_close | REAL | Decimal odds of away team when betting closes |
 
+## team_games
+
+| Column | Type | Notes |
+|---|---|---|
+| game_id | INTEGER | Composite key with `team_id` |
+| game_date | TEXT | YYYY-MM-DD e.g. "2026-09-15" |
+| season | INTEGER | e.g. 2026 |
+| team_id | TEXT | Composite key with `game_id` e.g. "STK" |
+| opp_id | TEXT | e.g. "SYD" |
+| is_home | INTEGER | 1 if team_id is the home team, 0 if team_id is the away team |
+| score_for | INTEGER | e.g. 95 |
+| score_against | INTEGER | e.g. 65 |
+| margin | INTEGER | e.g. 95 - 65 = 30 |
+| won | REAL | 1 for win, 0 for loss, 0.5 for draw |
+
 # Keys
 
 | Table | Primary Key | Links to |

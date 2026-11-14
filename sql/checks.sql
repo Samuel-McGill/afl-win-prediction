@@ -124,6 +124,12 @@ FROM (
             WHERE home_odds_open < 1 OR away_odds_open < 1
                OR home_odds_close < 1 OR away_odds_close < 1),
             0
+
+    UNION ALL
+
+    SELECT 'team_games count is equal to double games count',
+       (SELECT COUNT(*) FROM team_games),
+       2 * (SELECT COUNT(*) FROM games WHERE game_id != 116)
 );
 
 -- GAMES PER SEASON

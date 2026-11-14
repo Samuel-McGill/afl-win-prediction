@@ -22,6 +22,7 @@
 - Created script checks.sql to check if all the data is correct and ready to use.
 - Added checks.sql, a script that outputs PASS or FAIL based on checks to see if the data tables have been successfully created. If all checks are PASS then analysis can begin.
 - Games 375 and 1489 have favourite odds of 1.0 (probably rounded from being < 1.005). Kept this in the database, the margin-removal rescaling keeps the probablility of a win in these matches below 1 so nothing will break.
+- team_games displays a row for each game from each team's perspective, effectively having double the rows of games.
 
 ## General Notes
 - Not sure if the footywire odds' home team matches the home team of the squiggle tipping data. Especially for finals. This could be an issue in the future, a quick look shows that the home teams do match and this shouldn't be an issue.
