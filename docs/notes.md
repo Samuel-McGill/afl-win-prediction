@@ -19,6 +19,9 @@
 - A lot of tipping source do not give a margin probability so it is returned NULL in the database. I will ignore nulls, predicted margin is an important stat to have.
 - Round 14 2015 Adelaide vs Geelong does not show up in the odds table. This is because the match was cancelled and there are no odds for it. I am leaving this as is, gameid skips from 115 to 117 anyway so there is no real issue.
 - Grand Final 2015 had home and away team swapped, 2026 Wildcard Final Western Bulldogs vs Collingwood had the date wrong by one day. I added logic to make sure it pulls unique games that are two teams playing on a day within a given range of one day either side of the date in raw_results. This has fixed gaps in the data.
+- Created script checks.sql to check if all the data is correct and ready to use.
+- Added checks.sql, a script that outputs PASS or FAIL based on checks to see if the data tables have been successfully created. If all checks are PASS then analysis can begin.
+- Games 375 and 1489 have favourite odds of 1.0 (probably rounded from being < 1.005). Kept this in the database, the margin-removal rescaling keeps the probablility of a win in these matches below 1 so nothing will break.
 
 ## General Notes
 - Not sure if the footywire odds' home team matches the home team of the squiggle tipping data. Especially for finals. This could be an issue in the future, a quick look shows that the home teams do match and this shouldn't be an issue.

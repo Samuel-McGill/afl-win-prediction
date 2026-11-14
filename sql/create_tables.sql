@@ -216,7 +216,9 @@ SELECT
     g.game_id,
     t."sourceid" AS source_id,
     t."hconfidence"/100.0 AS home_prob,
-    t."margin" AS margin
+    CASE WHEN t."tip" = t."hteam" THEN t."margin"
+         WHEN t."tip" = t."ateam" THEN -t."margin" 
+        END AS margin
 FROM raw_tips AS t
 JOIN team_aliases AS ht ON t."hteam" = ht.alias
 JOIN games AS g ON g.game_date = date(t.date) AND g.home_id = ht.team_id
