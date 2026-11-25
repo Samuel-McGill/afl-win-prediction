@@ -24,6 +24,10 @@
 - Games 375 and 1489 have favourite odds of 1.0 (probably rounded from being < 1.005). Kept this in the database, the margin-removal rescaling keeps the probablility of a win in these matches below 1 so nothing will break.
 - team_games displays a row for each game from each team's perspective, effectively having double the rows of games.
 
+## Notebook
+- Searched for optimal K, HGA, C values for the best Brier score using ranges of each. Resulted in an optimal K, HGA, C of 40, 50, 0.4.
+- Accuracy, Brier, Bits score of 2023-2026 seasons: 0.6795612009237876 0.19710012801506727 139.41881529132706
+
 ## General Notes
 - Not sure if the footywire odds' home team matches the home team of the squiggle tipping data. Especially for finals. This could be an issue in the future, a quick look shows that the home teams do match and this shouldn't be an issue.
 - Deleted load_raw.py and added the function into the new build_db.py file. The scripts are both small and load_raw.py was just one single function. Having them both in the one file is cleaner.
