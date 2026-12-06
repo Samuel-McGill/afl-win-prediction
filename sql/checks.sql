@@ -178,11 +178,11 @@ FROM (
     SELECT 'travel state mismatches',
            (SELECT COUNT(*)
             FROM travel AS tr
-            JOIN team_games AS tg
+            INNER JOIN team_games AS tg
               ON tr.game_id = tg.game_id AND tr.team_id = tg.team_id
-            JOIN teams AS t ON tg.team_id = t.team_id
-            JOIN games AS g ON tg.game_id = g.game_id
-            JOIN venues AS v ON g.venue = v.venue
+            INNER JOIN teams AS t ON tg.team_id = t.team_id
+            INNER JOIN games AS g ON tg.game_id = g.game_id
+            INNER JOIN venues AS v ON g.venue = v.venue
             WHERE tr.is_interstate !=
                   CASE WHEN t.state = v.state THEN 0 ELSE 1 END),
            0
@@ -192,7 +192,7 @@ FROM (
     SELECT 'game_features target mismatches',
            (SELECT COUNT(*)
             FROM game_features AS gf
-            JOIN team_games AS h
+            INNER JOIN team_games AS h
               ON gf.game_id = h.game_id AND h.is_home = 1
             WHERE gf.home_win IS NOT h.won
                OR gf.home_margin IS NOT h.margin),

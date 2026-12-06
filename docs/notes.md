@@ -26,8 +26,16 @@
 
 ## Notebook
 - Searched for optimal K, HGA, C values for the best Brier score using ranges of each. Resulted in an optimal K, HGA, C of 40, 50, 0.4.
-- Accuracy, Brier, Bits score of 2023-2026 seasons: 0.6795612009237876 0.19710012801506727 139.41881529132706
+- ELO Accuracy, Brier, Bits score of 2023-2026 seasons (including draws): 0.6795612009237876 0.19710012801506727 139.41881529132706
+
 
 ## General Notes
 - Not sure if the footywire odds' home team matches the home team of the squiggle tipping data. Especially for finals. This could be an issue in the future, a quick look shows that the home teams do match and this shouldn't be an issue.
 - Deleted load_raw.py and added the function into the new build_db.py file. The scripts are both small and load_raw.py was just one single function. Having them both in the one file is cleaner.
+
+## GLM
+- Used R to create a generalised linear model and to predict the outcome of games. Comparing this method to ELO too see which is more effective.
+- GLM Accuracy, Brier, Bits score of 2023-2026 seasons (excluding draws): 0.6861143523920653, 0.19793860857698778, 145.41484998595627
+- ELO Accuracy, Brier, Bits score of 2023-2026 seasons (excluding draws): 0.6814469078179697, 0.19893759089981922, 140.16762043384495
+- Adding recent scoring margin and interstate travel to Elo improved every metric on the 2023–2026 test seasons (Brier 0.1989 → 0.1979, bits 140.2 → 145.4), a small but consistent gain, suggesting Elo already captures most of the predictive signal. Due to the sample size being somewhat small this could be due to luck.
+- The GLM outperformed ELO in three out of the four test seasons. In 2024 ELO had a more favourable Brier score however the differential was only 0.0005.

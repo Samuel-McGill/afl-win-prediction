@@ -204,9 +204,9 @@ SELECT
     r."awayTeamScore.matchScore.totalScore" AS away_score,
     CASE WHEN r."round.name" LIKE '%Final%' THEN 1 ELSE 0 END AS is_final
 FROM raw_results AS r
-JOIN team_aliases AS ht ON r."match.homeTeam.name" = ht.alias
-JOIN team_aliases AS at ON r."match.awayTeam.name" = at.alias
-JOIN venue_aliases AS va ON r."venue.name" = va.alias
+INNER JOIN team_aliases AS ht ON r."match.homeTeam.name" = ht.alias
+INNER JOIN team_aliases AS at ON r."match.awayTeam.name" = at.alias
+INNER JOIN venue_aliases AS va ON r."venue.name" = va.alias
 ORDER BY game_date;
 
 CREATE TABLE tips (
@@ -226,8 +226,8 @@ SELECT
          WHEN t."tip" = t."ateam" THEN -t."margin" 
         END AS margin
 FROM raw_tips AS t
-JOIN team_aliases AS ht ON t."hteam" = ht.alias
-JOIN games AS g ON g.game_date = date(t.date) AND g.home_id = ht.team_id
+INNER JOIN team_aliases AS ht ON t."hteam" = ht.alias
+INNER JOIN games AS g ON g.game_date = date(t.date) AND g.home_id = ht.team_id
 ORDER BY g.game_id, t."sourceid";
 
 CREATE TABLE odds (
@@ -246,9 +246,9 @@ SELECT
     o."Home Odds Close" AS home_odds_close,
     o."Away Odds Close" AS away_odds_close
 FROM raw_odds AS o
-JOIN team_aliases AS ht ON o."Home Team" = ht.alias
-JOIN team_aliases AS at ON o."Away Team" = at.alias
-JOIN games AS g ON g.game_date BETWEEN date(o."Date", '-1 day') AND date(o."Date", '+1 day')
+INNER JOIN team_aliases AS ht ON o."Home Team" = ht.alias
+INNER JOIN team_aliases AS at ON o."Away Team" = at.alias
+INNER JOIN games AS g ON g.game_date BETWEEN date(o."Date", '-1 day') AND date(o."Date", '+1 day')
     AND ((g.home_id = ht.team_id AND g.away_id = at.team_id)
     OR (g.home_id = at.team_id AND g.away_id = ht.team_id))
 ORDER BY g.game_id;
@@ -304,7 +304,8 @@ SELECT
         WHEN g.away_score = g.home_score THEN 0.5
         ELSE 0.0
     END
-FROM games AS g WHERE g.game_id != 116; -- cancelled 2015 game
+FROM games AS g 
+WHERE g.game_id != 116; -- cancelled 2015 game
 
 CREATE TABLE team_rest (
     game_id INTEGER NOT NULL,
@@ -373,9 +374,9 @@ SELECT
     tg.team_id,
     CASE WHEN t.state = v.state THEN 0 ELSE 1 END
 FROM team_games AS tg
-JOIN teams AS t ON tg.team_id = t.team_id
-JOIN games AS g ON tg.game_id = g.game_id
-JOIN venues AS v ON g.venue = v.venue;
+INNER JOIN teams AS t ON tg.team_id = t.team_id
+INNER JOIN games AS g ON tg.game_id = g.game_id
+INNER JOIN venues AS v ON g.venue = v.venue;
 
 CREATE TABLE game_features (
     game_id INTEGER PRIMARY KEY REFERENCES games(game_id),
@@ -422,10 +423,10 @@ SELECT
     h.won,
     h.margin
 FROM team_games AS h
-JOIN team_games AS a
+LEFT JOIN team_games AS a
     ON a.game_id = h.game_id
    AND a.is_home = 0
-JOIN games AS g ON g.game_id = h.game_id
+LEFT JOIN games AS g ON g.game_id = h.game_id
 LEFT JOIN rolling_form AS hf
     ON hf.game_id = h.game_id AND hf.team_id = h.team_id
 LEFT JOIN rolling_form AS af
@@ -458,7 +459,7 @@ WITH meetings AS (
         CASE WHEN h.team_id < a.team_id THEN a.team_id ELSE h.team_id END AS team_2,
         CASE WHEN h.team_id < a.team_id THEN h.won ELSE a.won END AS team_1_result
     FROM team_games AS h
-    JOIN team_games AS a
+    INNER JOIN team_games AS a
         ON a.game_id = h.game_id
        AND a.is_home = 0
     WHERE h.is_home = 1

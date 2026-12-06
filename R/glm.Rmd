@@ -1,0 +1,181 @@
+---
+title: "AFL Win Prediction: Logistic Regression"
+output:
+  github_document:
+    html_preview: false
+---
+
+```{r setup, include=FALSE}
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+
+
+packages <- c("rmarkdown", "DBI", "RSQLite", "dplyr", "ggplot2")
+
+for (pkg in packages) {
+  if (!requireNamespace(pkg, quietly = TRUE)) {
+    install.packages(pkg, repos = "https://cloud.r-project.org")
+  }
+  library(pkg, character.only = TRUE)
+}
+```
+
+## Data
+The model uses games from 2017 onwards, joining the SQL features to each game's pre-game ELO rating. Drawn games are removed because binomial logistic regression requires a win (1) or a loss (0).
+
+```{r connect-db, include=FALSE}
+con <- dbConnect(RSQLite::SQLite(), "../data/afl.db")
+```
+
+```{sql load-data, connection=con, output.var="glm_data"}
+SELECT
+    gf.*,
+    h.h2h_winrate,
+    e.home_pre_ratings - e.away_pre_ratings AS elo_diff
+FROM game_features AS gf
+LEFT JOIN head_to_head AS h ON h.game_id = gf.game_id
+INNER JOIN elo_predictions AS e ON e.game_id = gf.game_id
+WHERE gf.season >= 2017
+  AND gf.home_win != 0.5
+```
+
+```{r check-data}
+nrow(glm_data) # expected 2044 (2455-411)
+glimpse(glm_data) # make sure all outputs look correct
+```
+
+## Missing values
+Round 1 of 2017 has missing rest day values as its the beginning of the data. The rest days for this round were filled with the median rest days across seasons 2017-2020.
+
+```{r fill-missing}
+rest_days_median <- glm_data %>%
+  filter(season %in% 2017:2020) %>%
+  summarise(
+    med_home = median(home_rest_days, na.rm = TRUE),
+    med_away = median(away_rest_days, na.rm = TRUE)
+  )
+
+glm_data <- glm_data %>%
+  mutate(
+    home_rest_days = coalesce(home_rest_days, rest_days_median$med_home),
+    away_rest_days = coalesce(away_rest_days, rest_days_median$med_away),
+    rest_days_diff = coalesce(rest_days_diff, home_rest_days - away_rest_days)
+  )
+
+colSums(is.na(glm_data)) # Expected 0 in all.
+```
+
+## Train / validation / test split
+The data was split into three different periods. Train (2017-2020), Validation (2021-2022), and Test (2023-2026)
+
+```{r split-seasons}
+glm_train <- glm_data %>%
+  filter(season >= 2017 & season <= 2020)
+glm_valid <- glm_data %>%
+  filter(season >= 2021 & season <= 2022)
+glm_test <- glm_data %>%
+  filter(season >= 2023 & season <= 2026)
+
+# Check
+print(nrow(glm_train) + nrow(glm_valid) + nrow(glm_test))
+```
+
+## Feature selection
+Each feature was first added to ELO on its own and scored on the 2021 and 2022 validation seasons. Only recent margin and interstate travel improved the ELO.
+
+```{r selection-round1}
+# Loop of individual predictors
+formulas <- c(
+  "home_win ~ elo_diff",
+  "home_win ~ elo_diff + interstate_diff",
+  "home_win ~ elo_diff + rest_days_diff",
+  "home_win ~ elo_diff + avg_margin_diff",
+  "home_win ~ elo_diff + winrate_diff",
+  "home_win ~ elo_diff + h2h_winrate"
+)
+
+glm_results <- data.frame(formula = character(), brier = numeric())
+
+for (f in formulas) {
+  model <- glm(as.formula(f), family = binomial, data = glm_train)
+  p <- predict(model, newdata = glm_valid, type = "response")
+  brier <- mean((p - glm_valid$home_win)^2)
+  glm_results <- rbind(glm_results, data.frame(formula = f, brier = brier))
+}
+
+glm_results[order(glm_results$brier), ]
+
+knitr::kable(glm_results[order(glm_results$brier), ], digits = 4)
+
+# Elo captures most of the information, the only predictors that add any information are recent margin and travel
+```
+
+Round 2 of the feature selection combines the features that improved ELO and tested them as well as a combination of both predictors to see if they further improved ELO.
+
+```{r selection-round2}
+
+formulas <- c(
+  "home_win ~ elo_diff",
+  "home_win ~ elo_diff + avg_margin_diff",
+  "home_win ~ elo_diff + interstate_diff",
+  "home_win ~ elo_diff + avg_margin_diff + interstate_diff"
+)
+
+glm_results_refined <- data.frame(formula = character(), brier = numeric())
+
+for (f in formulas) {
+  model <- glm(as.formula(f), family = binomial, data = glm_train)
+  p <- predict(model, newdata = glm_valid, type = "response")
+  brier <- mean((p - glm_valid$home_win)^2)
+  glm_results_refined <- rbind(glm_results_refined,
+                               data.frame(formula = f, brier = brier))
+}
+
+glm_results_refined[order(glm_results_refined$brier), ]
+
+knitr::kable(glm_results_refined[order(glm_results_refined$brier), ], digits = 4)
+```
+
+## Chosen model
+
+```{r chosen-model}
+chosen_model <- glm(home_win ~ elo_diff + avg_margin_diff + interstate_diff, 
+                    family = binomial, data = glm_train)
+
+summary(chosen_model)
+```
+
+The most effective model is using the predictors elo_diff, avg_margin_diff and interstate_diff.
+elo_diff, each 100 elo points ahead multiplies the home teams odds by exp(0.526) ≈ 1.7 mult
+each 10 points of better recent average margin multiplies the odds by exp(0.059) ≈ 1.06 mult
+when the away team travels interstate (diff = -1) home team odds * exp(0.27) ≈ 1.31 mult
+when the home team travels interstate (diff = +1) home team odds / exp(0.27) ≈ 0.76 mult
+
+The usual rule for predictors is keep if p value is lower than 0.05. The decision is to keep both avg_margin_diff and interstate_diff as they seem to have modest, borderline significant effects.
+
+## Final fit test
+
+```{r final-fit-test}
+glm_combined <- bind_rows(glm_train, glm_valid)
+
+model <- glm(home_win ~ elo_diff + avg_margin_diff + interstate_diff, 
+             family = binomial, data = glm_combined)
+p <- predict(model, newdata = glm_test, type = "response")
+brier <- mean((p - glm_test$home_win)^2)
+print(brier)
+summary(model)
+```
+
+```{r save-predictions}
+glm_predictions <- data.frame(game_id = glm_test$game_id, home_prob = p)
+dbWriteTable(con, "glm_predictions", glm_predictions, overwrite = TRUE)
+nrow(glm_predictions)
+```
+
+```{r disconnect, include=FALSE}
+dbDisconnect(con)
+```
