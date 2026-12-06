@@ -423,10 +423,10 @@ SELECT
     h.won,
     h.margin
 FROM team_games AS h
-LEFT JOIN team_games AS a
+INNER JOIN team_games AS a
     ON a.game_id = h.game_id
    AND a.is_home = 0
-LEFT JOIN games AS g ON g.game_id = h.game_id
+INNER JOIN games AS g ON g.game_id = h.game_id
 LEFT JOIN rolling_form AS hf
     ON hf.game_id = h.game_id AND hf.team_id = h.team_id
 LEFT JOIN rolling_form AS af
