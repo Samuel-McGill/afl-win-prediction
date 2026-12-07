@@ -137,13 +137,14 @@ for (f in formulas) {
 
 glm_results_refined[order(glm_results_refined$brier), ]
 
-knitr::kable(glm_results_refined[order(glm_results_refined$brier), ], digits = 4)
+knitr::kable(glm_results_refined[order(glm_results_refined$brier), ], 
+             digits = 4)
 ```
 
 ## Chosen model
 
 ```{r chosen-model}
-chosen_model <- glm(home_win ~ elo_diff + avg_margin_diff + interstate_diff, 
+chosen_model <- glm(home_win ~ elo_diff + avg_margin_diff + interstate_diff,
                     family = binomial, data = glm_train)
 
 summary(chosen_model)

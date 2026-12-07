@@ -1,5 +1,7 @@
 PRAGMA foreign_keys = ON;
 
+DROP TABLE IF EXISTS glm_predictions;
+DROP TABLE IF EXISTS elo_predictions;
 DROP TABLE IF EXISTS head_to_head;
 DROP TABLE IF EXISTS game_features;
 DROP TABLE IF EXISTS travel;
