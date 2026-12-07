@@ -175,8 +175,9 @@ CREATE TABLE sources (
 );
 
 INSERT INTO sources (source_id, source_name)
-    SELECT DISTINCT sourceid, source
-    FROM raw_tips;
+SELECT sourceid, MAX(source)
+FROM raw_tips
+GROUP BY sourceid;
 
 CREATE TABLE games (
     game_id INTEGER PRIMARY KEY,

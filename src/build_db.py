@@ -8,7 +8,7 @@ connection = None
 
 def load_raw(connection):
     pd.read_csv("data/raw/results.csv").to_sql("raw_results", connection, if_exists="replace", index=False)
-    pd.read_csv("data/raw/tips.csv").to_sql("raw_tips", connection, if_exists="replace", index=False)
+    pd.read_csv("data/raw/tips.csv", low_memory=False).to_sql("raw_tips", connection, if_exists="replace", index=False)
     pd.read_excel("data/raw/afl.xlsx", sheet_name="Data", header=1).to_sql("raw_odds", connection, if_exists="replace", index=False)
     print("Raw data loaded successfully into the database.")
 
