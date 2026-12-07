@@ -39,3 +39,10 @@
 - ELO Accuracy, Brier, Bits score of 2023-2026 seasons (excluding draws): 0.6814469078179697, 0.19893759089981922, 140.16762043384495
 - Adding recent scoring margin and interstate travel to Elo improved every metric on the 2023–2026 test seasons (Brier 0.1989 → 0.1979, bits 140.2 → 145.4), a small but consistent gain, suggesting Elo already captures most of the predictive signal. Due to the sample size being somewhat small this could be due to luck.
 - The GLM outperformed ELO in three out of the four test seasons. In 2024 ELO had a more favourable Brier score however the differential was only 0.0005.
+
+## Comparison
+- In comparing all Squiggle models + Bookies to my GLM and ELO models. There are 21 models to rank based on Brier score. The GLM model ranks 19th and the ELO model ranks 21st.
+- The betting odds ranked first which is expected.
+- GLM brier score is -0.0079 compared to the betting odds, which is quite significant.
+- The GLM is in a close range between a few other tipping sources, I imagine their ranks could probably swap depending on the volatility of the season but its still a basic model and that is just left up to chance.
+- The following squiggle models were dropped from the final comparison due to NA values in the data: The Arc, Figuring Footy, PlusSixOne, Swinburne, HPN, Massey Ratings, AFL Gains, Fat Stats, AFL_GO, The Flag, The Cruncher, Cheap Stats, The Footycast, Data by Josh, AFL Scorigami, Hyperion, footycharts, What Snoo Thinks, Winnable, Informed Stats, HBin, In The Game, Holy Grail Ratings
