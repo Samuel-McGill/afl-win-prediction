@@ -181,7 +181,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 
 # 2. Results and tips
-Rscript R/fetch_data.R
+Rscript R/fetch_data.R      # This may take 30 seconds or so.
 
 # 3. Odds: download afl.xlsx from https://www.aussportsbetting.com/data/ into data/raw/
 
