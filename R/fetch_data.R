@@ -1,9 +1,11 @@
 library(dplyr)
 library(fitzRoy)
 
+dir.create(path = "data/raw", recursive = TRUE, showWarnings = FALSE)
+
 years <- 2015:2026
 
-results_list <- dplyr::lapply(years, function(year) {
+results_list <- lapply(years, function(year) {
   df_results <- fitzRoy::fetch_results(year, comp = "AFLM")
   df_results <- dplyr::select(df_results, where(~!is.list(.x)))
 })

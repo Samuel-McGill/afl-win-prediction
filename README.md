@@ -180,10 +180,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Odds: download afl.xlsx from https://www.aussportsbetting.com/data/ into data/raw/
-
-# 3. Results and tips
+# 2. Results and tips
 Rscript R/fetch_data.R
+
+# 3. Odds: download afl.xlsx from https://www.aussportsbetting.com/data/ into data/raw/
 
 # 4. Build and check the database
 python src/build_db.py
